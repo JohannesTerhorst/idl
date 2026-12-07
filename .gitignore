@@ -14,3 +14,6 @@ output/*
 
 # trained models: binary, regenerable, and what bloated PBP's .git to 163 MB
 models/
+
+# TensorBoard runs: machine-local, regenerable
+logs/

@@ -57,7 +57,16 @@ class Encoder(nn.Module):
         # - Keep it small: with very few labeled images a huge encoder overfits.
 
 
-        pass
+        n_hidden = hparams.get("n_hidden", 256)
+        self.encoder = nn.Sequential(
+            nn.Linear(input_size, n_hidden),
+            nn.BatchNorm1d(n_hidden),
+            nn.LeakyReLU(),
+            nn.Linear(n_hidden, n_hidden // 2),
+            nn.BatchNorm1d(n_hidden // 2),
+            nn.LeakyReLU(),
+            nn.Linear(n_hidden // 2, latent_dim),
+        )
 
         ########################################################################
         #                           END OF YOUR CODE                           #
@@ -101,7 +110,17 @@ class Decoder(nn.Module):
         #   upper bound and kills gradients for negative pre-activations.
 
 
-        pass
+        n_hidden = hparams.get("n_hidden", 256)
+        self.decoder = nn.Sequential(
+            nn.Linear(latent_dim, n_hidden // 2),
+            nn.BatchNorm1d(n_hidden // 2),
+            nn.LeakyReLU(),
+            nn.Linear(n_hidden // 2, n_hidden),
+            nn.BatchNorm1d(n_hidden),
+            nn.LeakyReLU(),
+            nn.Linear(n_hidden, output_size),
+            nn.Sigmoid(),
+        )
 
         ########################################################################
         #                           END OF YOUR CODE                           #
@@ -143,7 +162,8 @@ class Autoencoder(nn.Module):
         # - Don't flatten here; getReconstructions() and training_step() do it
         #   before calling forward.
 
-        pass
+        latent = self.encoder(x)
+        reconstruction = self.decoder(latent)
 
         ########################################################################
         #                           END OF YOUR CODE                           #
@@ -172,7 +192,11 @@ class Autoencoder(nn.Module):
         # - Adam with lr ~1e-3 is a safe default; the notebook adds a StepLR
         #   scheduler on top, so you don't need one here.
 
-        pass
+        self.optimizer = torch.optim.Adam(
+            self.parameters(),
+            lr=self.hparams["learning_rate"],
+            weight_decay=self.hparams.get("weight_decay", 0.0),
+        )
 
         ########################################################################
         #                           END OF YOUR CODE                           #
@@ -231,7 +255,14 @@ class Autoencoder(nn.Module):
         #   be on the same device as the model's weights).
 
 
-        pass
+        self.train()
+        self.optimizer.zero_grad()
+        X = batch.to(self.device)
+        X = X.view(X.shape[0], -1)
+        reconstruction = self.forward(X)
+        loss = loss_func(reconstruction, X)
+        loss.backward()
+        self.optimizer.step()
 
         ########################################################################
         #                           END OF YOUR CODE                           #
@@ -274,7 +305,12 @@ class Autoencoder(nn.Module):
         #   the two is fine.
 
 
-        pass
+        self.eval()
+        with torch.no_grad():
+            X = batch.to(self.device)
+            X = X.view(X.shape[0], -1)
+            reconstruction = self.forward(X)
+            loss = loss_func(reconstruction, X)
 
         ########################################################################
         #                           END OF YOUR CODE                           #
@@ -341,7 +377,13 @@ class Classifier(nn.Module):
         #   not passed to the optimizer.
 
 
-        pass
+        n_hidden_cls = hparams.get("n_hidden_cls", 64)
+        self.model = nn.Sequential(
+            nn.Linear(self.encoder.latent_dim, n_hidden_cls),
+            nn.LeakyReLU(),
+            nn.Dropout(hparams.get("dropout", 0.2)),
+            nn.Linear(n_hidden_cls, 10),
+        )
 
         ########################################################################
         #                           END OF YOUR CODE                           #
@@ -378,7 +420,11 @@ class Classifier(nn.Module):
         #   encoder first (requires_grad = False) and unfreeze later.
 
 
-        pass
+        self.optimizer = torch.optim.Adam(
+            self.parameters(),
+            lr=self.hparams["learning_rate"],
+            weight_decay=self.hparams.get("weight_decay", 0.0),
+        )
 
         ########################################################################
         #                           END OF YOUR CODE                           #

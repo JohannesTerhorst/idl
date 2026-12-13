@@ -17,3 +17,6 @@ models/
 
 # TensorBoard runs: machine-local, regenerable
 logs/
+
+# scratch dirs created by the exercises' FileSizeTest
+.tmp/

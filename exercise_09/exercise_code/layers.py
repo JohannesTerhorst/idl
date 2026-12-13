@@ -202,8 +202,10 @@ def spatial_batchnorm_forward(x, gamma, beta, bn_param):
     # - bn_param is a dict: batchnorm_forward writes running_mean / running_var
     #   into it, so nothing extra is needed for the running averages.
 
-
-    pass
+    N, C, H, W = x.shape
+    x_flat = x.transpose(0, 2, 3, 1).reshape(-1, C)
+    out_flat, cache = batchnorm_forward(x_flat, gamma, beta, bn_param)
+    out = out_flat.reshape(N, H, W, C).transpose(0, 3, 1, 2)
 
     ########################################################################
     #                           END OF YOUR CODE                           #
@@ -251,8 +253,10 @@ def spatial_batchnorm_backward(dout, cache):
     #   in this file is not a correct closed form and fails the gradient check.
     #   (Deriving the real closed form is a good exam exercise, see ex08.)
 
-
-    pass
+    N, C, H, W = dout.shape
+    dout_flat = dout.transpose(0, 2, 3, 1).reshape(-1, C)
+    dx_flat, dgamma, dbeta = batchnorm_backward(dout_flat, cache)
+    dx = dx_flat.reshape(N, H, W, C).transpose(0, 3, 1, 2)
 
     ########################################################################
     #                           END OF YOUR CODE                           #

@@ -84,7 +84,33 @@ class KeypointModel(nn.Module):
         # - Dropout in the head (p ~ 0.2-0.5) is the main regularizer; the
         #   train set has only ~1.5k images, so overfitting comes quickly.
 
-        pass
+        channels = hparams.get("channels", [32, 64, 128, 256])
+        hidden = hparams.get("hidden", 256)
+        dropout = hparams.get("dropout", 0.3)
+
+        layers, in_ch = [], 1
+        for out_ch in channels:
+            layers += [
+                nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1),
+                nn.BatchNorm2d(out_ch),
+                nn.ReLU(),
+                nn.MaxPool2d(2),
+            ]
+            in_ch = out_ch
+        self.features = nn.Sequential(*layers)
+
+        with torch.no_grad():
+            n_flat = self.features(torch.zeros(1, 1, 96, 96)).numel()
+
+        self.head = nn.Sequential(
+            nn.Flatten(),
+            nn.Dropout(dropout),
+            nn.Linear(n_flat, hidden),
+            nn.ReLU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden, 30),
+            nn.Tanh(),
+        )
 
         ########################################################################
         #                           END OF YOUR CODE                           #
@@ -119,7 +145,8 @@ class KeypointModel(nn.Module):
         # - Dropout / BatchNorm behave differently in train and eval mode:
         #   call model.train() before training and model.eval() before scoring.
 
-        pass
+        x = self.features(x)
+        x = self.head(x)
 
         ########################################################################
         #                           END OF YOUR CODE                           #
